@@ -41,71 +41,54 @@ const rune = (name, x, y, k) => RUNES[name].replace(/([MLVH])([\d.]+)(?: ([\d.]+
 
 // Rain as cmatrix draws it: the characters stand still and the light moves. Each column has a cover with a gap in it, stepping down one
 // row at a time; the gap fades out upwards and has a bright rune at its lower end.
-const P = 9, RH = 11, COLS = Math.ceil(W / P), ROWS = Math.ceil(BAND / RH);
-const rain = Array.from({ length: ROWS }, (_, y) => `<text x="0" y="${y * RH + 9}" textLength="${COLS * P}" fill="${C.rain}">${Array.from({ length: COLS }, () => pick('0123456789abcdefhkmnrstuvxzABCDEFGHJKLNPRSTUVXYZ+*=?!$%#:;/|{}[]')).join('')}</text>`);
-css.push('.r text{font-size:10.5px;font-weight:700}');
+const P = 8, RH = 10, COLS = Math.ceil(W / P), ROWS = Math.ceil(BAND / RH);
+const rain = Array.from({ length: ROWS }, (_, y) => `<text x="0" y="${y * RH + 8}" textLength="${COLS * P}" fill="${C.rain}">${Array.from({ length: COLS }, () => pick('0123456789abcdefhkmnrstuvxzABCDEFGHJKLNPRSTUVXYZ+*=?!$%#:;/|{}[]')).join('')}</text>`);
+css.push('.r text{font-size:9.5px;font-weight:700}');
 for (let x = 0; x < COLS; x++) {
   const tail = 8 + Math.floor(rand() * 9), steps = ROWS + tail + 1 + Math.floor(rand() * 9), secs = steps * (0.17 + rand() * 0.2);
   const cover = (steps + ROWS) * RH, left = x * P - 0.3, w = P + 0.6;
   // The transform outside the animation is what a still picture shows.
   css.push(`@keyframes c${x}{from{transform:none}to{transform:translateY(${steps * RH}px)}}.c${x}{transform:translateY(${Math.floor(rand() * steps) * RH}px);animation:c${x} ${n(secs)}s steps(${steps}) infinite -${n(rand() * secs)}s}`);
-  rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 2, -10, 0.5)}" fill="none" stroke="${C.head}" stroke-width="1.3"/></g>`);
+  rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 1.7, -9.2, 0.46)}" fill="none" stroke="${C.head}" stroke-width="1.3"/></g>`);
 }
 
-// The word in letters cut like runes: diagonals only, meeting in sharp points. Each line of corners is one bent stroke, and each
-// stroke is a row of small tiles with a rune on each.
-const LETTERS = {
-  G: [[[35, 1], [4, 31], [23, 67], [41, 47], [24, 31]]],
-  L: [[[17, 0], [4, 47], [35, 67]]],
-  Y: [[[39, 0], [9, 68]], [[2, 2], [22, 32]]],
-  P: [[[4, 68], [15, 1], [40, 22], [10, 39]]],
-  H: [[[3, 0], [9, 34], [3, 68]], [[42, 0], [36, 34], [42, 68]], [[9, 24], [36, 44]]],
-};
-const HALF = 5.7;                              // half the width of a stroke
-// The cut across a stroke at corner k, as half of the cutting edge: along the bisector in a bend, slanted or upright at an end.
-function cutAt(line, k) {
-  const side = (i) => { const dx = line[i + 1][0] - line[i][0], dy = line[i + 1][1] - line[i][1], len = Math.hypot(dx, dy); return [-dy / len, dx / len]; };
-  if (k > 0 && k < line.length - 1) {
-    const [a, b] = [side(k - 1), side(k)], x = a[0] + b[0], y = a[1] + b[1], f = 2 * HALF / (x * x + y * y);
-    return [x * f, y * f];
-  }
-  const [x, y] = side(k ? k - 1 : 0);
-  if (Math.abs(x) <= Math.abs(y)) return [0, HALF / y];
-  const f = HALF / (x - 0.6 * y);
-  return [f, -0.6 * f];
-}
-const GAP = 58, WH = 68, WW = 4 * GAP + 44, WX = Math.round((W - WW) / 2), WY = Math.round((BAND - WH) / 2), TILE = 10.2;
+// The word as character art: one rune in every # cell, on the same grid as the rain and nothing else. Diagonals are cells stepping aside.
+const WORD = `
+...#### ..##... ##...## ..###.. ##...##
+..###.. ..##... ##..##. ..####. ##...##
+.##.... .##.... .####.. .##..## ####.##
+##..##. .##.... ..##... .##.##. ##.####
+.##..## ##..... .##.... ####... ##..###
+..####. #####.. .##.... ##..... ##...##
+...##.. ..####. ##..... ##..... ##...##`.split('\n').slice(1);
+const WC = WORD[0].length, WW = WC * P, WH = WORD.length * RH, WX = Math.round((COLS - WC) / 2) * P, WY = Math.round((BAND / RH - WORD.length) / 2) * RH;
+// Only the fuller runes: a thin one leaves a hole in the stroke.
+const FULLER = ['G', 'P', 'H', 'F', 'A', 'R', 'B', 'O', 'S', 'D', 'TH', 'Z', 'U'];
 const FLICKER = 5, tiles = [];
-[...'GLYPH'].forEach((ch, i) => LETTERS[ch].forEach((line) => line.slice(1).forEach(([x2, y2], j) => {
-  const [x1, y1] = line[j], c1 = cutAt(line, j), c2 = cutAt(line, j + 1), ox = WX + i * GAP, oy = WY;
-  const count = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / TILE));
-  const at = (t) => [ox + x1 + (x2 - x1) * t, oy + y1 + (y2 - y1) * t, c1[0] + (c2[0] - c1[0]) * t, c1[1] + (c2[1] - c1[1]) * t];
-  for (let k = 0; k < count; k++) {
-    const [ax, ay, acx, acy] = at(k / count), [bx, by, bcx, bcy] = at((k + 1) / count), mx = (ax + bx) / 2, my = (ay + by) / 2;
-    const draw = () => rune(pick(Object.keys(RUNES)), mx - 2.4, my - 4.3, 0.48);
-    // Some tiles change to another rune now and then.
-    const crowded = tiles.some((t) => t.rune && Math.abs(t.x + WX - mx) < 6.2 && Math.abs(t.y - my) < 9);       // where strokes meet
-    const g = rand() < 0.3 ? Math.floor(rand() * FLICKER) : -1;
-    tiles.push({ x: mx - WX, y: my, d: `M${n(ax - acx)} ${n(ay - acy)}L${n(ax + acx)} ${n(ay + acy)}L${n(bx + bcx)} ${n(by + bcy)}L${n(bx - bcx)} ${n(by - bcy)}z`,
-      rune: crowded ? '' : g < 0 ? `<path d="${draw()}"/>` : `<path class="a${g}" d="${draw()}"/><path class="b${g}" d="${draw()}"/>` });
-  }
-})));
+WORD.forEach((l, row) => [...l].forEach((ch, col) => {
+  if (ch !== '#') return;
+  const x = WX + col * P, y = WY + row * RH, draw = () => rune(pick(FULLER), x + 1.6, y + 0.9, 0.48);
+  // Some cells change to another rune now and then.
+  const g = rand() < 0.3 ? Math.floor(rand() * FLICKER) : -1;
+  tiles.push({ x: x - WX, d: `M${x - P} ${y - RH}h${3 * P}v${3 * RH}h-${3 * P}z`, rune: g < 0 ? `<path d="${draw()}"/>` : `<path class="a${g}" d="${draw()}"/><path class="b${g}" d="${draw()}"/>` });
+}));
 css.push('@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opacity:0}50%,100%{opacity:1}}');
 for (let i = 0; i < FLICKER; i++) { const t = n(2.1 + i * 0.7); css.push(`.a${i}{animation:on ${t}s step-end infinite}.b${i}{opacity:0;animation:off ${t}s step-end infinite}`); }
+// The rain is kept out of these cells and the ones around them, always by whole cells.
 const outline = tiles.map((t) => t.d).join('');
-// While the board is being flashed the word goes dark, and its tiles light up one by one together with the progress bar.
+// While the board is being flashed the word goes dark, and its runes light up one by one together with the progress bar.
 const lit = tiles.map((t, i) => {
   const on = Math.min(END, START + 0.1 + (t.x / WW) * (END - START - 0.35) + rand() * 0.35), out = GO + rand() * 0.3;
   css.push(`@keyframes l${i}{0%{opacity:1}${pct(out)}{opacity:0}${pct(on)},100%{opacity:1}}.l${i}{animation:l${i} ${T}s step-end infinite}`);
-  return [`<path class="l${i}" d="${t.d}"/>`, t.rune && `<g class="l${i}">${t.rune}</g>`];
-});
+  return `<g class="l${i}">${t.rune}</g>`;
+}).join('');
 body.push(`<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.band}"/><stop offset="1" stop-color="${C.band}" stop-opacity="0"/></linearGradient>
 <linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + WH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".6" stop-color="#8bf5ae"/><stop offset="1" stop-color="#3fd673"/></linearGradient>
 <clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath>
 <g clip-path="url(#b)"><rect width="${W}" height="${BAND}" fill="${C.band}"/><g class="r">${rain.join('')}</g></g>
-<path d="${outline}" fill="${C.band}" stroke="${C.band}" stroke-width="22" stroke-linejoin="round"/>
-<g fill="none" stroke="#24764a" stroke-width="1.3"><path d="${outline}" fill="#0b2215" stroke="none"/>${tiles.map((t) => t.rune).join('')}</g>
-<g fill="none" stroke="url(#m)" stroke-width="1.5"><g fill="#1a6b38" stroke="#1a6b38" stroke-width=".5">${lit.map((l) => l[0]).join('')}</g>${lit.map((l) => l[1]).join('')}</g>
+<path d="${outline}" fill="${C.band}"/>
+<g fill="none" stroke="#1f6b40" stroke-width="1.5">${tiles.map((t) => t.rune).join('')}</g>
+<g fill="none" stroke="url(#m)" stroke-width="1.9">${lit}</g>
 <path d="M0 ${BAND}H${W}" stroke="${C.line}"/>`);
 
 // ---- the installer ----
