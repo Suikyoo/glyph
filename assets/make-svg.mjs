@@ -52,31 +52,44 @@ for (let x = 0; x < COLS; x++) {
   rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 2, -10, 0.5)}" fill="none" stroke="${C.head}" stroke-width="1.3"/></g>`);
 }
 
-// The word in letters cut like runes: straight strokes, slanted ends, no level bars. Each stroke is a row of small tiles with a rune on
-// each. A stroke is [x1, y1, x2, y2, slant]; upright ones are cut at a slant and the others upright, so that strokes meet in sharp points.
+// The word in letters cut like runes: diagonals only, meeting in sharp points. Each line of corners is one bent stroke, and each
+// stroke is a row of small tiles with a rune on each.
 const LETTERS = {
-  G: [[36, 3, -0.6, 20.7], [5, 20, 5, 48], [-0.6, 47.3, 39.6, 66.7], [34, 62, 34, 41, 1], [39.6, 42.7, 18, 32.3]],
-  L: [[5, 0, 5, 52, 1], [-0.6, 50.3, 34, 67]],
-  Y: [[2, 2, 19, 32], [36, 2, 19, 32], [19, 29, 19, 68]],
-  P: [[5, 0, 5, 68, 1], [5, 5, 34, 20.5], [34, 20.5, 5, 36]],
-  H: [[5, 0, 5, 68], [34, 0, 34, 68], [5, 26, 34, 42]],
+  G: [[[35, 1], [4, 31], [23, 67], [41, 47], [24, 31]]],
+  L: [[[17, 0], [4, 47], [35, 67]]],
+  Y: [[[39, 0], [9, 68]], [[2, 2], [22, 32]]],
+  P: [[[4, 68], [15, 1], [40, 22], [10, 39]]],
+  H: [[[3, 0], [9, 34], [3, 68]], [[42, 0], [36, 34], [42, 68]], [[9, 24], [36, 44]]],
 };
-const GAP = 55, WH = 68, WW = 4 * GAP + 39, WX = Math.round((W - WW) / 2), WY = Math.round((BAND - WH) / 2), TILE = 10.2;
+const HALF = 5.7;                              // half the width of a stroke
+// The cut across a stroke at corner k, as half of the cutting edge: along the bisector in a bend, slanted or upright at an end.
+function cutAt(line, k) {
+  const side = (i) => { const dx = line[i + 1][0] - line[i][0], dy = line[i + 1][1] - line[i][1], len = Math.hypot(dx, dy); return [-dy / len, dx / len]; };
+  if (k > 0 && k < line.length - 1) {
+    const [a, b] = [side(k - 1), side(k)], x = a[0] + b[0], y = a[1] + b[1], f = 2 * HALF / (x * x + y * y);
+    return [x * f, y * f];
+  }
+  const [x, y] = side(k ? k - 1 : 0);
+  if (Math.abs(x) <= Math.abs(y)) return [0, HALF / y];
+  const f = HALF / (x - 0.6 * y);
+  return [f, -0.6 * f];
+}
+const GAP = 58, WH = 68, WW = 4 * GAP + 44, WX = Math.round((W - WW) / 2), WY = Math.round((BAND - WH) / 2), TILE = 10.2;
 const FLICKER = 5, tiles = [];
-[...'GLYPH'].forEach((ch, i) => LETTERS[ch].forEach(([x1, y1, x2, y2, slant = -1]) => {
-  const [cx, cy] = x1 === x2 ? [5.6, 3 * slant] : Math.abs(y2 - y1) > Math.abs(x2 - x1) ? [6.2, 0] : [0, 6.6];     // half of the cut edge
-  const count = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / TILE)), ox = WX + i * GAP, oy = WY;
-  const at = (t) => [ox + x1 + (x2 - x1) * t, oy + y1 + (y2 - y1) * t];
+[...'GLYPH'].forEach((ch, i) => LETTERS[ch].forEach((line) => line.slice(1).forEach(([x2, y2], j) => {
+  const [x1, y1] = line[j], c1 = cutAt(line, j), c2 = cutAt(line, j + 1), ox = WX + i * GAP, oy = WY;
+  const count = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / TILE));
+  const at = (t) => [ox + x1 + (x2 - x1) * t, oy + y1 + (y2 - y1) * t, c1[0] + (c2[0] - c1[0]) * t, c1[1] + (c2[1] - c1[1]) * t];
   for (let k = 0; k < count; k++) {
-    const [ax, ay] = at(k / count), [bx, by] = at((k + 1) / count), mx = (ax + bx) / 2, my = (ay + by) / 2;
+    const [ax, ay, acx, acy] = at(k / count), [bx, by, bcx, bcy] = at((k + 1) / count), mx = (ax + bx) / 2, my = (ay + by) / 2;
     const draw = () => rune(pick(Object.keys(RUNES)), mx - 2.4, my - 4.3, 0.48);
     // Some tiles change to another rune now and then.
     const crowded = tiles.some((t) => t.rune && Math.abs(t.x + WX - mx) < 6.2 && Math.abs(t.y - my) < 9);       // where strokes meet
     const g = rand() < 0.3 ? Math.floor(rand() * FLICKER) : -1;
-    tiles.push({ x: mx - WX, y: my, d: `M${n(ax - cx)} ${n(ay - cy)}L${n(ax + cx)} ${n(ay + cy)}L${n(bx + cx)} ${n(by + cy)}L${n(bx - cx)} ${n(by - cy)}z`,
+    tiles.push({ x: mx - WX, y: my, d: `M${n(ax - acx)} ${n(ay - acy)}L${n(ax + acx)} ${n(ay + acy)}L${n(bx + bcx)} ${n(by + bcy)}L${n(bx - bcx)} ${n(by - bcy)}z`,
       rune: crowded ? '' : g < 0 ? `<path d="${draw()}"/>` : `<path class="a${g}" d="${draw()}"/><path class="b${g}" d="${draw()}"/>` });
   }
-}));
+})));
 css.push('@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opacity:0}50%,100%{opacity:1}}');
 for (let i = 0; i < FLICKER; i++) { const t = n(2.1 + i * 0.7); css.push(`.a${i}{animation:on ${t}s step-end infinite}.b${i}{opacity:0;animation:off ${t}s step-end infinite}`); }
 const outline = tiles.map((t) => t.d).join('');
