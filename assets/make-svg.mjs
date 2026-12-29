@@ -1,4 +1,4 @@
-// Draws glyph.svg, the animation in the README: node assets/make-svg.mjs
+// Draws glyph-<version>.svg, the animation in the README, and points the README at it: node assets/make-svg.mjs
 // It acts out a session with an installer made from the template, using the template's own wording.
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -144,7 +144,7 @@ work.push(keys('Please wait · Ctrl+C quit'));
 scene([[GO, DONE]], false, work);
 
 const H = Math.round(FOOT + 26);
-fs.writeFileSync(new URL('./glyph.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="An installer made with Glyph flashes a board under the word glyph built from small runes, with characters raining slowly behind it">
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="An installer made with Glyph flashes a board under the word glyph built from small runes, with characters raining slowly behind it">
 <style>text{font:14.4px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
 ${css.join('\n')}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
@@ -152,10 +152,12 @@ ${css.join('\n')}
 <g clip-path="url(#k)"><rect width="${W}" height="${H}" fill="${C.bg}"/>
 ${body.join('\n')}</g>
 </svg>
-`);
-console.log(`glyph.svg: ${W} x ${H}, ${(fs.statSync(new URL('./glyph.svg', import.meta.url)).size / 1024).toFixed(0)} KB`);
+`;
 
-// GitHub and browsers keep an image for minutes. A new address in the README for every new drawing shows it at once.
+// GitHub keeps serving an old image under the same address for minutes, and ignores a ?query. So every drawing gets its own file name.
+const name = `glyph-${createHash('sha256').update(svg).digest('hex').slice(0, 8)}.svg`;
+for (const old of fs.readdirSync(new URL('.', import.meta.url))) if (/^glyph(-\w{8})?\.svg$/.test(old)) fs.rmSync(new URL(old, import.meta.url));
+fs.writeFileSync(new URL(name, import.meta.url), svg);
 const readme = new URL('../README.md', import.meta.url);
-const version = createHash('sha256').update(fs.readFileSync(new URL('./glyph.svg', import.meta.url))).digest('hex').slice(0, 8);
-fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/assets\/glyph\.svg(\?v=\w+)?"/, `assets/glyph.svg?v=${version}"`));
+fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/assets\/glyph[-\w]*\.svg(\?v=\w+)?"/, `assets/${name}"`));
+console.log(`${name}: ${W} x ${H}, ${(svg.length / 1024).toFixed(0)} KB`);
