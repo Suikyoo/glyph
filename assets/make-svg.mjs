@@ -27,14 +27,20 @@ const pointer = (y) => `<path d="M${X + 1} ${y - 10}l5 5.2l-5 5.2" fill="none" s
 
 // ---- the header: the word, with slow rain behind it ----
 const GO = 4.9, START = 5.3, END = 9.8;       // confirmed, progress starts, progress ends
-const BAND = 212;                              // height of the header
+const BAND = 168;                              // height of the header
 
 // Same picture on every run: a fixed sequence instead of Math.random.
 let seed = 11; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const pick = (set) => set[Math.floor(rand() * set.length)];
 
+// Elder Futhark, as strokes on a 10 x 18 grid: few computers have a font for it.
+const RUNES = { G: 'M0 1L10 17M10 1L0 17', L: 'M2 18V0L9 7', Y: 'M6 0L1 5.5L6 11M4 7L9 12.5L4 18', P: 'M9 5V0L5 4.5L1 0V18L5 13.5L9 18V13', H: 'M1 0V18M9 0V18M1 6L9 12',
+  F: 'M2 18V0M2 8L9 2M2 14L9 8', U: 'M1 18V0L9 6V18', TH: 'M2 0V18M2 4L8 9L2 14', A: 'M2 18V0L9 5M2 7L9 12', R: 'M2 18V0L8 4.5L2 9L9 18', K: 'M8 2L2 9L8 16', T: 'M5 18V0M0 5L5 0L10 5',
+  B: 'M2 0V18L8 13.5L2 9L8 4.5L2 0', NG: 'M5 3L10 9L5 15L0 9Z', O: 'M0 18L8 7L5 2L2 7L10 18', Z: 'M5 0V18M0 1L5 8L10 1', S: 'M8 0L2 6L8 11L2 18', D: 'M0 16V2L10 16V2L0 16' };
+const rune = (name, x, y, k) => RUNES[name].replace(/([MLVH])([\d.]+)(?: ([\d.]+))?/g, (_, c, a, b) => (c === 'V' ? `V${n(y + a * k)}` : `${c}${n(x + a * k)} ${n(y + b * k)}`));
+
 // Rain as cmatrix draws it: the characters stand still and the light moves. Each column has a cover with a gap in it, stepping down one
-// row at a time; the gap fades out upwards and has a bright character at its lower end.
+// row at a time; the gap fades out upwards and has a bright rune at its lower end.
 const P = 12, RH = 14, COLS = Math.ceil(W / P), ROWS = Math.ceil(BAND / RH);
 const rain = Array.from({ length: ROWS }, (_, y) => `<text x="0" y="${y * RH + 11}" textLength="${COLS * P}" fill="${C.rain}">${Array.from({ length: COLS }, () => pick('0123456789abcdefhkmnrstuvxzABCDEFGHJKLNPRSTUVXYZ+*=?!$%#:;/|{}[]')).join('')}</text>`);
 css.push('.r text{font-size:13px;font-weight:700}');
@@ -43,34 +49,21 @@ for (let x = 0; x < COLS; x++) {
   const cover = (steps + ROWS) * RH, left = x * P - 0.3, w = P + 0.6;
   // The transform outside the animation is what a still picture shows.
   css.push(`@keyframes c${x}{from{transform:none}to{transform:translateY(${steps * RH}px)}}.c${x}{transform:translateY(${Math.floor(rand() * steps) * RH}px);animation:c${x} ${n(secs)}s steps(${steps}) infinite -${n(rand() * secs)}s}`);
-  rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><text x="${x * P + P / 2}" y="-3" text-anchor="middle" fill="${C.head}">${pick('0123456789ABCDEFHKNRSTXZ#$%*+')}</text></g>`);
+  rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 3, -12.5, 0.6)}" fill="none" stroke="${C.head}" stroke-width="1.5"/></g>`);
 }
 
-// "glyph" in the FIGlet font Delta Corps Priest 1, drawn as shapes: block characters set as text leave seams in many fonts.
-const WORD = `
-   ▄██████▄   ▄█       ▄██   ▄      ▄███████▄    ▄█    █▄
-  ███    ███ ███       ███   ██▄   ███    ███   ███    ███
-  ███    █▀  ███       ███▄▄▄███   ███    ███   ███    ███
- ▄███        ███       ▀▀▀▀▀▀███   ███    ███  ▄███▄▄▄▄███▄▄
-▀▀███ ████▄  ███       ▄██   ███ ▀█████████▀  ▀▀███▀▀▀▀███▀
-  ███    ███ ███       ███   ███   ███          ███    ███
-  ███    ███ ███▌    ▄ ███   ███   ███          ███    ███
-  ████████▀  █████▄▄██  ▀█████▀   ▄████▀        ███    █▀
-             ▀`.split('\n').slice(1);
-const BW = 11, BH = 20, WW = Math.max(...WORD.map((l) => l.length)) * BW, WX = Math.round((W - WW) / 2), WY = 22;
-const box = (x, y, w, h) => `M${x} ${y}h${w}v${h}h-${w}z`;
-const shape = WORD.map((l, row) => [...l].map((ch, col) => {
-  const x = WX + col * BW, y = WY + row * BH, o = 0.6;           // a small overlap closes the seams
-  return ch === '█' ? box(x, y, BW + o, BH + o) : ch === '▀' ? box(x, y, BW + o, BH / 2) : ch === '▄' ? box(x, y + BH / 2, BW + o, BH / 2 + o) : ch === '▌' ? box(x, y, BW / 2, BH + o) : '';
-}).join('')).join('');
+// The word: g l y p h in runes, four rows of rain tall, with the Latin letters underneath.
+const K = 3.3, GAP = 76, WY = 38, WW = 4 * GAP + 10 * K, WX = Math.round((W - WW) / 2);
+const shape = [...'GLYPH'].map((ch, i) => rune(ch, WX + i * GAP, WY, K)).join('');
+const latin = [...'glyph'].map((ch, i) => `<rect x="${n(WX + i * GAP + 5 * K - 14)}" y="${n(WY + 18 * K + 14)}" width="28" height="24" rx="8" fill="${C.band}"/><text x="${n(WX + i * GAP + 5 * K)}" y="${n(WY + 18 * K + 30)}" text-anchor="middle" fill="${C.accent}">${ch}</text>`).join('');
 // While the board is being flashed the word is drained, and fills up again together with the progress bar.
-css.push(`@keyframes fill{0%,${pct(GO)}{transform:none}${pct(GO + 0.25)},${pct(START)}{transform:scaleX(0)}${pct(END)},100%{transform:none}}.fill{transform-origin:${WX}px 0;animation:fill ${T}s linear infinite}`);
+css.push(`@keyframes fill{0%,${pct(GO)}{transform:none}${pct(GO + 0.25)},${pct(START)}{transform:scaleX(0)}${pct(END)},100%{transform:none}}.fill{transform-origin:${WX - 8}px 0;animation:fill ${T}s linear infinite}`);
 body.push(`<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.band}"/><stop offset="1" stop-color="${C.band}" stop-opacity="0"/></linearGradient>
-<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + 8 * BH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".45" stop-color="${C.accent}"/><stop offset="1" stop-color="#1fa653"/></linearGradient>
-<clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath><clipPath id="p"><rect class="fill" x="${WX}" width="${WW + 2}" height="${BAND}"/></clipPath>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${n(WY + 18 * K)}"><stop offset="0" stop-color="${C.head}"/><stop offset=".45" stop-color="${C.accent}"/><stop offset="1" stop-color="#1fa653"/></linearGradient>
+<clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath><clipPath id="p"><rect class="fill" x="${WX - 8}" width="${n(WW + 16)}" height="${BAND}"/></clipPath>
 <g clip-path="url(#b)"><rect width="${W}" height="${BAND}" fill="${C.band}"/><g class="r">${rain.join('')}</g></g>
-<path d="${shape}" fill="#12492a" stroke="${C.band}" stroke-width="9" stroke-linejoin="round" paint-order="stroke"/>
-<g clip-path="url(#p)"><path d="${shape}" fill="url(#m)"/></g>
+<g fill="none" stroke-miterlimit="6"><path d="${shape}" stroke="${C.band}" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"/><path d="${shape}" stroke="#175a34" stroke-width="6.5"/>
+<g clip-path="url(#p)"><path d="${shape}" stroke="url(#m)" stroke-width="6.5"/></g></g>${latin}
 <path d="M0 ${BAND}H${W}" stroke="${C.line}"/>`);
 
 // ---- the installer ----
@@ -124,7 +117,7 @@ work.push(keys('Please wait · Ctrl+C quit'));
 scene([[GO, DONE]], false, work);
 
 const H = Math.round(FOOT + 26);
-fs.writeFileSync(new URL('./glyph.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="An installer made with Glyph flashes a board under the word glyph, with characters raining slowly behind it">
+fs.writeFileSync(new URL('./glyph.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="An installer made with Glyph flashes a board under the word glyph in runes, with characters raining slowly behind it">
 <style>text{font:14.4px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
 ${css.join('\n')}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
