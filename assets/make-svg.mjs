@@ -77,19 +77,21 @@ css.push('@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opaci
 for (let i = 0; i < FLICKER; i++) { const t = n(2.1 + i * 0.7); css.push(`.a${i}{animation:on ${t}s step-end infinite}.b${i}{opacity:0;animation:off ${t}s step-end infinite}`); }
 // The rain is kept out of these cells and the ones around them, always by whole cells.
 const outline = tiles.map((t) => t.d).join('');
-// While the board is being flashed, white runs through the word: rune by rune, together with the progress bar. Later it runs out again.
-const BACK = END + 1.4;
-const white = tiles.map((t, i) => {
-  const along = t.x / WW, on = START + 0.1 + along * (END - START - 0.35) + rand() * 0.25, off = BACK + along * 1.1 + rand() * 0.15;
-  css.push(`@keyframes l${i}{0%{opacity:0}${pct(on)}{opacity:1}${pct(off)},100%{opacity:0}}.l${i}{opacity:0;animation:l${i} ${T}s step-end infinite}`);
+// The word has the rain's own green, so it hides in it until a wave passes: bright at the front, darker behind, rune by rune, with a few
+// white sparks. Three waves fit in one loop, and one of them keeps pace with the progress bar.
+const WAVE = T / 3;
+const shades = (front) => `0%{stroke:${front}}2.5%{stroke:#9df7ba}6%{stroke:#62e88d}12%{stroke:${C.accent}}19%{stroke:#38bf66}27%{stroke:#2a9f52}36%{stroke:#1e8a45}46%{stroke:${C.rain}}95%{stroke:#1e8a45}97.5%{stroke:#38bf66}100%{stroke:${front}}`;
+css.push(`@keyframes wave{${shades('#9df7ba')}}@keyframes spark{${shades('#fff')}}`);
+const word = tiles.map((t, i) => {
+  const at = START + (t.x / WW) * (WAVE - 0.3) + rand() * 0.22;
+  css.push(`.l${i}{animation:${rand() < 0.16 ? 'spark' : 'wave'} ${WAVE}s step-end infinite -${n(3 * WAVE - at)}s}`);
   return `<g class="l${i}">${t.rune}</g>`;
 }).join('');
 body.push(`<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.band}"/><stop offset="1" stop-color="${C.band}" stop-opacity="0"/></linearGradient>
 <clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath>
 <g clip-path="url(#b)"><rect width="${W}" height="${BAND}" fill="${C.band}"/><g class="r">${rain.join('')}</g></g>
 <path d="${outline}" fill="${C.band}"/>
-<g fill="none" stroke="#35c468" stroke-width="1.7" stroke-miterlimit="1.5">${tiles.map((t) => t.rune).join('')}</g>
-<g fill="none" stroke="#fff" stroke-width="1.9" stroke-miterlimit="1.5">${white}</g>
+<g fill="none" stroke="#38bf66" stroke-width="1.7" stroke-miterlimit="1.5">${word}</g>
 <path d="M0 ${BAND}H${W}" stroke="${C.line}"/>`);
 
 // ---- the installer ----
