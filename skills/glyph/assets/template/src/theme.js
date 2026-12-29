@@ -21,6 +21,12 @@ export const motion = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR && 
 //   export const signature = ({ columns, t, progress }) => braille(columns, 2, (x, y) => …).map((text) => ({ text, color: C.accent }));
 export const signature = null;
 
+// Or the product's name in runes, appearing out of falling characters (rain.js): as a short opening that any key skips, and above
+// installing and flashing, where a wave of light through the name follows the progress. About 9 letters fit in 80 columns.
+//   import { rain } from './rain.js';
+//   export const banner = rain('ACME', '#4fe07f', { light });
+export const banner = null;
+
 // Draws with dots: every character holds 2 × 4 of them. lit(x, y) gets dot coordinates.
 export function braille(columns, rows, lit) {
   const bits = [[1, 8], [2, 16], [4, 32], [64, 128]];

@@ -2,9 +2,9 @@
 name: glyph
 license: MIT
 metadata:
-  version: 0.2.0
+  version: 0.3.0
   repository: https://github.com/Suikyoo/glyph
-description: Makes a project installable by other people through an interactive terminal (TUI) installer that downloads prebuilt files from private GitHub Releases, with a read-only GitHub token (PAT) as the only login. Covers npm/Node apps and services, and ESP32/Arduino/PlatformIO firmware flashing with Wi-Fi/MQTT site settings. Teaches the whole flow and when to run each action - plan-install (decide how to split the project into installable pieces), setup (publish script using gh), create-tui (the TUI in ./cli), tui-design (its layout, wording, colours and signature drawing), contribute (offer to report a problem or new use case to this skill's repo). Use this whenever the user wants an installer, setup wizard, updater, flasher or deployment CLI, wants technicians or customers to install or flash something without source code or a toolchain, wants to ship private binaries through GitHub Releases, asks to add another app or board to such a CLI, or wants one to look better or match their product, even if they don't say "TUI" or name this skill.
+description: Makes a project installable by other people through an interactive terminal (TUI) installer that downloads prebuilt files from private GitHub Releases, with a read-only GitHub token (PAT) as the only login. Covers npm/Node apps and services, and ESP32/Arduino/PlatformIO firmware flashing with Wi-Fi/MQTT site settings. Teaches the whole flow and when to run each action - plan-install (decide how to split the project into installable pieces), setup (publish script using gh), create-tui (the TUI in ./cli), tui-design (its layout, wording, colours, signature drawing and an animated rune header for the installer or a README), contribute (offer to report a problem or new use case to this skill's repo). Use this whenever the user wants an installer, setup wizard, updater, flasher or deployment CLI, wants technicians or customers to install or flash something without source code or a toolchain, wants to ship private binaries through GitHub Releases, asks to add another app or board to such a CLI, or wants one to look better or match their product, even if they don't say "TUI" or name this skill.
 ---
 
 # Glyph
@@ -97,7 +97,8 @@ Done when the tests pass and the real CLI has installed the staged release, or l
 ### tui-design
 
 Read `references/tui-design.md` and follow it: decide whether the installer is a guide or a control panel, fix the wording, take colours from
-the product, and add a signature drawing only if the product suggests one. It works on an installer that already runs; for an existing CLI not made
+the product, and add a signature drawing only if the product suggests one. It also has the rain, the product's name in runes among falling
+characters, for the installer's opening and long jobs and as an animated README header; use it when the user asks for something striking or the product suits it. It works on an installer that already runs; for an existing CLI not made
 from this template, apply the same decisions to its own code instead of replacing it.
 
 Done when you have looked at every `npm run preview` screen at 100, 80 and 50 columns and without colour, and the tests still pass.

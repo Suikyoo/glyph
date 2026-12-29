@@ -54,18 +54,47 @@ export const signature = ({ columns, t }) => ['#f3a877', '#73d4ab', '#98b9ff'].m
 - Always return the same number of lines, or the screen jumps.
 - It disappears below 60 columns or 24 rows, and when the menu needs its space. Never put information in it.
 
-Leave `signature` as `null` if nothing fits. The product's name in large letters is what every other tool does, and a plain, well-worded menu is better.
+Leave `signature` as `null` if nothing fits. The product's name in large letters is what every other tool does, and a plain, well-worded menu is better. The one exception is the rain below.
 
-## 5. Rules that keep it working
+## 5. The rain: the name in runes
+
+A stronger effect for a product that suits it: characters fall as in `cmatrix`, the product's name stands among them in small runes of the same
+colour, and a wave of light passes through it rune by rune, with a few white sparks at its front.
+
+In the installer, switch it on in `theme.js`:
+
+```js
+import { rain } from './rain.js';
+export const banner = rain('ACME', '#4fe07f', { light });
+```
+
+It then plays for under four seconds when the menu opens, and any key skips it. It returns above installing and flashing, where the wave stands as far
+through the name as the work is done. The menu itself stays still. It takes the place of `signature` during that work, so the two can be used together.
+
+- Use the product's own colour, as an exact hex value; the shades are made from it. It need not be green.
+- Keep the name short: about 9 letters fit in 80 columns. A-Z, 0-9, "-" and spaces exist. If the name does not fit the window, it is simply not shown.
+- It suits technical products, and tools people open now and then. For something opened many times a day, or with a calm or formal brand, leave it out.
+- Terminals without runes get ordinary characters. `NO_COLOR` and `<PREFIX>_NO_ANIM` turn it off.
+
+For the README of the project, the same picture as an animated SVG, which GitHub plays:
+
+```bash
+node <skill>/scripts/readme-banner.mjs --word ACME --color "#4fe07f" --out assets --readme README.md
+```
+
+It prints the line to add the first time, and replaces the picture after that. Offer it; do not add it to someone's README unasked. After a push, look at
+the page on GitHub in a browser: a cached copy can make an old picture look current.
+
+## 6. Rules that keep it working
 
 - Every mark is one column wide in all terminals: no emoji, and check any new character in Windows' older console as well.
-- Movement only while something is happening: a spinner when progress is unknown, a bar when it is known. `NO_COLOR`, `<PREFIX>_NO_ANIM` and
+- Movement only while something is happening, apart from an opening that any key skips: a spinner when progress is unknown, a bar when it is known. `NO_COLOR`, `<PREFIX>_NO_ANIM` and
   `TERM=dumb` must still give a complete interface; `theme.js` handles this.
 - Addresses and paths the user copies stand on a line without decoration around them and are never cut off.
 - Secrets show a mask of fixed length.
 - Borders: one box at most. Use space and `muted` text to separate the rest.
 
-## 6. Look at it
+## 7. Look at it
 
 ```bash
 npm run preview                               # 100, 80 and 50 columns

@@ -17,7 +17,7 @@ looks at the project and runs what is needed:
 | `plan-install` | how to divide the project, and what blocks it |
 | `setup` | a publish script using `gh`, and a release staged locally |
 | `create-tui` | the installer, in `./cli` |
-| `tui-design` | its layout, wording and colours, matched to your product |
+| `tui-design` | its layout, wording and colours, matched to your product, and an animated header like the one above |
 | `contribute` | offers to report a problem or a new use case here; nothing is posted without your approval |
 
 The actions are steps inside one skill, not separate commands.

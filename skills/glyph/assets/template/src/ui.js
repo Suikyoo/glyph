@@ -8,7 +8,7 @@ import features from './features/index.js';
 import { loadConfig } from './config.js';
 import { loadCatalog, openRelease, latestStable } from './release.js';
 import { login, cliNotice, cliVersion } from './cli.js';
-import { C, G, BORDER, motion, signature } from './theme.js';
+import { C, G, BORDER, motion, signature, banner } from './theme.js';
 
 const html = htm.bind(React.createElement);
 export const BACK = Symbol('back');
@@ -34,6 +34,18 @@ function Signature({ columns, progress, still }) {
     ${signature({ columns, t, progress }).map((l, i) => html`<${Text} key=${i} color=${l.color} wrap="truncate-end">${l.text}<//>`)}
   <//>`;
 }
+
+// The name in the rain. `seconds` ends it by itself; any key ends it sooner.
+export function Rain({ name = banner, columns, rows, progress = null, still, onDone, seconds = Infinity }) {
+  const n = useTicks(!still, 80), time = still ? 1.6 : n * 0.08;
+  useInput(() => onDone?.(), { isActive: Boolean(onDone) });
+  useEffect(() => { if (time >= seconds) onDone?.(); }, [n]);
+  return html`<${Box} flexDirection="column">
+    ${name.frame({ columns, rows, time, progress }).map((parts, i) => html`<${Text} key=${i} wrap="truncate-end">${parts.map((p, k) => html`<${Text} key=${k} color=${p.color}>${p.text}<//>`)}<//>`)}
+  <//>`;
+}
+const RAIN_ROWS = 9;
+const canRain = (columns, rows, least) => Boolean(banner) && !process.env.NO_COLOR && columns >= banner.width + 4 && rows >= least;
 
 const groupsOf = (options) => new Set(options.map((o) => o.group)).size;
 // Lines left for choices: 12 go to the header, title, notices, arrows and key help; each extra group takes a heading and a gap.
@@ -142,14 +154,17 @@ export function Screen({ view, status = [], notice, message, armed, repo, still 
   // The first thing to go when space is short: the drawing is never needed to use the menu.
   const width = Math.min(columns, 100) - 4;
   const other = (trail.length ? 1 : 0) + (view.home ? status.length : 0) + Math.ceil((view.note?.length ?? 0) / (columns - 2));
+  // Only above long work: a menu has to hold still to be read. Quick lookups set guard to false.
+  const raining = busy && view.guard && canRain(columns, stdout.rows || 30, 28) && (motion || still);
   const lines = signature ? signature({ columns: width, t: 1, progress: null }).length : 0;
-  const drawn = signature && columns >= 60 && (stdout.rows || 30) >= 24
+  const drawn = signature && !raining && columns >= 60 && (stdout.rows || 30) >= 24
     && (view.type !== 'select' || view.options.length <= roomFor(view.options, stdout.rows, other + lines));
-  const reserve = other + (drawn ? lines : 0);
+  const reserve = other + (raining ? RAIN_ROWS : drawn ? lines : 0);
   return html`<${Box} flexDirection="column">
     <${Box} borderStyle=${BORDER} borderColor=${C.accent} paddingX=${1} justifyContent="space-between">
       <${Text} bold color=${C.accent}>${product.title}<//><${Text} color=${C.muted} wrap="truncate-end">${columns >= 60 ? `${repo} · ` : ''}CLI ${cliVersion}<//>
     <//>
+    ${raining && html`<${Rain} columns=${Math.min(columns, 100)} rows=${RAIN_ROWS} progress=${view.progress} still=${still} />`}
     ${drawn && html`<${Signature} columns=${width} progress=${busy ? view.progress : null} still=${still} />`}
     <${Box} flexDirection="column" paddingX=${1}>
       ${view.home && status.map((s) => html`<${Text} key=${s.label} wrap="truncate-end"><${Text} color=${s.on ? C.ok : C.muted}>${s.on ? G.on : G.off} <//>${s.label.padEnd(16)}${s.detail}<//>`)}
@@ -174,6 +189,8 @@ export function App({ loginOnly = false, folder }) {
   const [status, setStatus] = useState([]);
   const [notice, setNotice] = useState('');
   const [armed, setArmed] = useState(false);
+  const { stdout } = useStdout();
+  const [opening, setOpening] = useState(motion && !loginOnly && canRain(stdout.columns || 80, stdout.rows || 30, 16));
 
   const busy = view.type === 'task';
   useInput((input, key) => {
@@ -301,6 +318,7 @@ export function App({ loginOnly = false, folder }) {
     return () => { live = false; clearInterval(timer); };
   }, [view.id]);
 
+  if (opening) return html`<${Rain} columns=${stdout.columns || 80} rows=${(stdout.rows || 30) - 1} seconds=${3.6} onDone=${() => setOpening(false)} />`;
   return html`<${Screen} view=${view} status=${status} notice=${notice} message=${message} armed=${armed} repo=${folder ? 'local files' : loadConfig().repo} />`;
 }
 

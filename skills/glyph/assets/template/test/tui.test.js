@@ -8,13 +8,14 @@ import { render } from 'ink';
 import { setup } from './support/harness.js';
 import { release, TOKEN } from './support/fake-github.js';
 import product from '../src/product.js';
+import { rain, layout } from '../src/rain.js';
 
 const fw = product.firmware, region = fw?.settings?.region;
 const pick = (n) => Object.fromEntries((fw?.dimensions ?? []).map((d) => [d.id, Object.keys(d.labels)[n] ?? Object.keys(d.labels)[0]]));
 const image = (id, n) => ({ id, kind: 'firmware', target: 'esp32c3', flashSize: '4MB', select: pick(n), file: `${id}.bin.gz`, body: zlib.gzipSync(Buffer.alloc(0x20000, 1)), settingsRegion: region });
 const t = await setup([release('v2.0.0-rc.1', [image('one', 0)], { prerelease: true }), release('v1.0.0', [image('one', 0), image('two', 1)])]);
 Object.assign(process.env, t.env({ [`${product.env}_TOKEN`]: '' }));      // read when the app modules load
-const { App } = await import('../src/ui.js');
+const { App, Rain } = await import('../src/ui.js');
 test.after(() => t.close());
 
 class Out extends EventEmitter { columns = 110; rows = 45; frame = ''; write(s) { this.frame = s; } }
@@ -50,6 +51,34 @@ test('first run asks for a token, refuses a bad one and hides what is typed', as
   await s.see(/What do you want to do\?/);
   assert.equal(t.config().token, TOKEN);
   s.app.unmount();
+});
+
+const plain = (lines) => lines.map((l) => l.map((p) => p.text).join(''));
+test('the rain fills its space exactly, shows the name, and follows progress', () => {
+  const name = rain('AZ-09', '#4fe07f', { runes: true });
+  for (const [columns, rows] of [[80, 24], [100, 9], [10, 5], [80, 3]]) for (const time of [0, 1.7, 1000]) {
+    const lines = plain(name.frame({ columns, rows, time }));
+    assert.equal(lines.length, rows);
+    assert.ok(lines.every((l) => [...l].length === columns), `${columns} x ${rows} at ${time}`);
+  }
+  const lit = (progress) => name.frame({ columns: 80, rows: 9, time: 1, progress })[1].map((p) => p.color).join();
+  assert.notEqual(lit(0), lit(0.5));
+  assert.throws(() => layout('ÆON'), /no letter for "Æ"/);
+  assert.throws(() => rain('A', 'green'), /exact colour/);
+});
+
+test('the opening ends by itself, and sooner at a key', async () => {
+  for (const key of ['', 'x']) {
+    const stdout = new Out(), stdin = new In();
+    let done = 0;
+    const app = render(React.createElement(Rain, { name: rain('GO', '#4fe07f'), columns: 60, rows: 12, seconds: key ? 60 : 0.3, onDone: () => { done++; } }), { stdout, stdin, patchConsole: false, debug: true });
+    await sleep(100);
+    assert.ok(stdout.frame.trim());
+    if (key) { stdin.q.push(key); stdin.emit('readable'); }
+    await sleep(500);
+    assert.ok(done, key ? 'a key skips it' : 'it ends');
+    app.unmount();
+  }
 });
 
 if (fw) test('flashing walks through the questions, Esc goes one back, and settings are kept', async () => {
