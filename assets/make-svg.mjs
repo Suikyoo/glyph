@@ -157,8 +157,12 @@ ${body.join('\n')}</g>
 
 // GitHub keeps serving an old image under the same address for minutes, and ignores a ?query. So every drawing gets its own file name.
 const name = `glyph-${createHash('sha256').update(svg).digest('hex').slice(0, 8)}.svg`;
-for (const old of fs.readdirSync(new URL('.', import.meta.url))) if (/^glyph(-\w{8})?\.svg$/.test(old)) fs.rmSync(new URL(old, import.meta.url));
-fs.writeFileSync(new URL(name, import.meta.url), svg);
-const readme = new URL('../README.md', import.meta.url);
-fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/assets\/glyph[-\w]*\.svg(\?v=\w+)?"/, `assets/${name}"`));
+// The drawing the README shows now stays for one more round, because the old page is still served for a moment too.
+const readme = new URL('../README.md', import.meta.url), page = fs.readFileSync(readme, 'utf8');
+const shown = page.match(/assets\/(glyph-\w{8}\.svg)"/)?.[1];
+if (shown !== name) {
+  for (const old of fs.readdirSync(new URL('.', import.meta.url))) if (/^glyph-\w{8}\.svg$/.test(old) && old !== shown) fs.rmSync(new URL(old, import.meta.url));
+  fs.writeFileSync(new URL(name, import.meta.url), svg);
+  fs.writeFileSync(readme, page.replace(`assets/${shown}"`, `assets/${name}"`));
+}
 console.log(`${name}: ${W} x ${H}, ${(svg.length / 1024).toFixed(0)} KB`);
