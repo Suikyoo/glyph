@@ -1,6 +1,6 @@
 # Glyph
 
-<p align="center"><img src="assets/glyph.svg" width="820" alt="An installer made with Glyph: a menu, two questions, and a board being flashed while the word GLYPH forms in falling characters."></p>
+<p align="center"><img src="assets/glyph.svg" width="820" alt="The word glyph with characters raining slowly behind it, above an installer made with Glyph: a menu, two questions, and a board being flashed."></p>
 
 Glyph is an agent skill that makes a project installable by other people. It gives them a terminal menu that downloads prebuilt files from
 your private GitHub Releases, with a read-only GitHub token as the only login. They need Node, but not your source or your toolchain.
