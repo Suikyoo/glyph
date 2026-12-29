@@ -53,8 +53,7 @@ for (let x = 0; x < COLS; x++) {
   rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 1.7, -9.2, 0.46)}" fill="none" stroke="${C.head}" stroke-width="1.3"/></g>`);
 }
 
-// The word as character art: every # is one highlighted character slot with a rune in it, on the same grid as the rain. Diagonals are
-// slots stepping aside, like pixels.
+// The word as character art: every # is one rune, on the same grid as the rain. Diagonals are characters stepping aside.
 const WORD = `
 ...#### ..##... ##...## ..###.. ..##..##
 ..###.. ..##... ##..##. ..####. ..##..##
@@ -69,28 +68,28 @@ const FULLER = ['G', 'P', 'H', 'F', 'A', 'R', 'B', 'O', 'S', 'D', 'TH', 'Z', 'U'
 const FLICKER = 5, tiles = [];
 WORD.forEach((l, row) => [...l].forEach((ch, col) => {
   if (ch !== '#') return;
-  const x = WX + col * P, y = WY + row * RH, draw = () => rune(pick(FULLER), x + 1.85, y + 1.2, 0.42);
+  const x = WX + col * P, y = WY + row * RH, draw = () => rune(pick(FULLER), x + 1.6, y + 0.9, 0.47);
   // Some cells change to another rune now and then.
   const g = rand() < 0.3 ? Math.floor(rand() * FLICKER) : -1;
-  tiles.push({ x: x - WX, slot: `M${x + 0.35} ${y + 0.35}h${P - 0.7}v${RH - 0.7}h-${n(P - 0.7)}z`, shade: pick(['#17613a', '#1b7040', '#1f7f47']), d: `M${x - P} ${y - RH}h${3 * P}v${3 * RH}h-${3 * P}z`, rune: g < 0 ? `<path d="${draw()}"/>` : `<path class="a${g}" d="${draw()}"/><path class="b${g}" d="${draw()}"/>` });
+  tiles.push({ x: x - WX, d: `M${x - P} ${y - RH}h${3 * P}v${3 * RH}h-${3 * P}z`, rune: g < 0 ? `<path d="${draw()}"/>` : `<path class="a${g}" d="${draw()}"/><path class="b${g}" d="${draw()}"/>` });
 }));
 css.push('@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opacity:0}50%,100%{opacity:1}}');
 for (let i = 0; i < FLICKER; i++) { const t = n(2.1 + i * 0.7); css.push(`.a${i}{animation:on ${t}s step-end infinite}.b${i}{opacity:0;animation:off ${t}s step-end infinite}`); }
 // The rain is kept out of these cells and the ones around them, always by whole cells.
 const outline = tiles.map((t) => t.d).join('');
-// While the board is being flashed the word goes dark, and its runes light up one by one together with the progress bar.
-const lit = tiles.map((t, i) => {
-  const on = Math.min(END, START + 0.1 + (t.x / WW) * (END - START - 0.35) + rand() * 0.35), out = GO + rand() * 0.3;
-  css.push(`@keyframes l${i}{0%{opacity:1}${pct(out)}{opacity:0}${pct(on)},100%{opacity:1}}.l${i}{animation:l${i} ${T}s step-end infinite}`);
-  return `<g class="l${i}"><path d="${t.slot}" fill="${t.shade}" stroke="none"/>${t.rune}</g>`;
+// While the board is being flashed, white runs through the word: rune by rune, together with the progress bar. Later it runs out again.
+const BACK = END + 1.4;
+const white = tiles.map((t, i) => {
+  const along = t.x / WW, on = START + 0.1 + along * (END - START - 0.35) + rand() * 0.25, off = BACK + along * 1.1 + rand() * 0.15;
+  css.push(`@keyframes l${i}{0%{opacity:0}${pct(on)}{opacity:1}${pct(off)},100%{opacity:0}}.l${i}{opacity:0;animation:l${i} ${T}s step-end infinite}`);
+  return `<g class="l${i}">${t.rune}</g>`;
 }).join('');
 body.push(`<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.band}"/><stop offset="1" stop-color="${C.band}" stop-opacity="0"/></linearGradient>
-<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + WH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".6" stop-color="#8bf5ae"/><stop offset="1" stop-color="#3fd673"/></linearGradient>
 <clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath>
 <g clip-path="url(#b)"><rect width="${W}" height="${BAND}" fill="${C.band}"/><g class="r">${rain.join('')}</g></g>
 <path d="${outline}" fill="${C.band}"/>
-<g fill="none" stroke="#24764a" stroke-width="1.3"><path d="${tiles.map((t) => t.slot).join('')}" fill="#0b2517" stroke="none"/>${tiles.map((t) => t.rune).join('')}</g>
-<g fill="none" stroke="url(#m)" stroke-width="1.5" stroke-miterlimit="1.5">${lit}</g>
+<g fill="none" stroke="#35c468" stroke-width="1.7" stroke-miterlimit="1.5">${tiles.map((t) => t.rune).join('')}</g>
+<g fill="none" stroke="#fff" stroke-width="1.9" stroke-miterlimit="1.5">${white}</g>
 <path d="M0 ${BAND}H${W}" stroke="${C.line}"/>`);
 
 // ---- the installer ----
