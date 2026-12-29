@@ -54,14 +54,11 @@ for (let x = 0; x < COLS; x++) {
 
 // The word as FIGlet would set it, but with a rune for every #, on the same grid as the rain. Kept small, so the rain has room.
 const WORD = `
-.#####  ##....  ##..##  #####.  ##..##
-######  ##....  ##..##  ######  ##..##
-##....  ##....  ##..##  ##..##  ##..##
-##....  ##....  ######  ##..##  ######
-##.###  ##....  .#####  ######  ######
-##..##  ##....  ....##  #####.  ##..##
-######  ######  ######  ##....  ##..##
-.####.  ######  #####.  ##....  ##..##`.split('\n').slice(1);
+.###  #...  #..#  ###.  #..#
+#...  #...  #..#  #..#  #..#
+#.##  #...  .###  ###.  ####
+#..#  #...  ...#  #...  #..#
+.###  ####  ###.  #...  #..#`.split('\n').slice(1);
 const WC = WORD[0].length, WX = Math.round((COLS - WC) / 2) * P, WY = Math.round((ROWS - WORD.length) / 2) * RH, WW = WC * P;
 // Most runes stand still. Some belong to a group that changes to another rune now and then.
 const FLICKER = 5, still = [], turning = Array.from({ length: FLICKER }, () => [[], []]);
@@ -84,12 +81,12 @@ const fills = Array.from({ length: WORD.length }, (_, row) => {
   return `<rect class="l${row}" x="${WX}" y="${WY + row * RH}" width="${WW}" height="${RH}"/>`;
 }).join('');
 body.push(`<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.band}"/><stop offset="1" stop-color="${C.band}" stop-opacity="0"/></linearGradient>
-<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + WORD.length * RH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".45" stop-color="${C.accent}"/><stop offset="1" stop-color="#1fa653"/></linearGradient>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + WORD.length * RH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".6" stop-color="#8bf5ae"/><stop offset="1" stop-color="#3fd673"/></linearGradient>
 <clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath><clipPath id="p">${fills}</clipPath>
 <g clip-path="url(#b)"><rect width="${W}" height="${BAND}" fill="${C.band}"/><g class="r">${rain.join('')}</g></g>
-<defs>${defs}</defs><path d="${tiles}" fill="${C.band}" stroke="${C.band}" stroke-width="8" stroke-linejoin="round"/>
+<defs>${defs}</defs><path d="${tiles}" fill="${C.band}" stroke="${C.band}" stroke-width="22" stroke-linejoin="round"/>
 <g fill="none" stroke="#1d6b3f" stroke-width="1.5"><path d="${tiles}" fill="#0a1d11" stroke="none"/>${runes}</g>
-<g clip-path="url(#p)" fill="none" stroke="url(#m)" stroke-width="1.7"><path d="${tiles}" fill="#0f3a20" stroke="none"/>${runes}</g>
+<g clip-path="url(#p)" fill="none" stroke="url(#m)" stroke-width="1.7"><path d="${tiles}" fill="#17582f" stroke="none"/>${runes}</g>
 <path d="M0 ${BAND}H${W}" stroke="${C.line}"/>`);
 
 // ---- the installer ----
