@@ -56,13 +56,13 @@ for (let x = 0; x < COLS; x++) {
 // The word as character art: every # is one highlighted character slot with a rune in it, on the same grid as the rain. Diagonals are
 // slots stepping aside, like pixels.
 const WORD = `
-...#### ..##... ##...## ..###.. ##...##
-..###.. ..##... ##..##. ..####. ##...##
-.##.... .##.... .####.. .##..## ####.##
-##..##. .##.... ..##... .##.##. ##.####
-.##..## ##..... .##.... ####... ##..###
-..####. #####.. .##.... ##..... ##...##
-...##.. ..####. ##..... ##..... ##...##`.split('\n').slice(1);
+...#### ..##... ##...## ..###.. ..##..##
+..###.. ..##... ##..##. ..####. ..##..##
+.##.... .##.... .####.. .##..## .##..##.
+##..##. .##.... ..##... .##.##. .######.
+.##..## ##..... .##.... ####... .##..##.
+..####. #####.. .##.... ##..... ##..##..
+...##.. ..####. ##..... ##..... ##..##..`.split('\n').slice(1);
 const WC = WORD[0].length, WW = WC * P, WH = WORD.length * RH, WX = Math.round((COLS - WC) / 2) * P, WY = Math.round((BAND / RH - WORD.length) / 2) * RH;
 // Only the fuller runes: a thin one leaves a hole in the stroke.
 const FULLER = ['G', 'P', 'H', 'F', 'A', 'R', 'B', 'O', 'S', 'D', 'TH', 'Z', 'U'];
