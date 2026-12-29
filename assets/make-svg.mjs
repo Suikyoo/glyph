@@ -1,6 +1,7 @@
 // Draws glyph.svg, the animation in the README: node assets/make-svg.mjs
 // It acts out a session with an installer made from the template, using the template's own wording.
 import fs from 'node:fs';
+import { createHash } from 'node:crypto';
 
 const T = 13.5;                                 // seconds per loop
 const W = 880, CH = 8.7, LH = 21, X = 34;      // width, character width, line height, left margin
@@ -153,3 +154,8 @@ ${body.join('\n')}</g>
 </svg>
 `);
 console.log(`glyph.svg: ${W} x ${H}, ${(fs.statSync(new URL('./glyph.svg', import.meta.url)).size / 1024).toFixed(0)} KB`);
+
+// GitHub and browsers keep an image for minutes. A new address in the README for every new drawing shows it at once.
+const readme = new URL('../README.md', import.meta.url);
+const version = createHash('sha256').update(fs.readFileSync(new URL('./glyph.svg', import.meta.url))).digest('hex').slice(0, 8);
+fs.writeFileSync(readme, fs.readFileSync(readme, 'utf8').replace(/assets\/glyph\.svg(\?v=\w+)?"/, `assets/glyph.svg?v=${version}"`));
