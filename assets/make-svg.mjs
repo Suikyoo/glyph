@@ -52,40 +52,39 @@ for (let x = 0; x < COLS; x++) {
   rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 2, -10, 0.5)}" fill="none" stroke="${C.head}" stroke-width="1.3"/></g>`);
 }
 
-// The word in the FIGlet font Delta Corps Priest 1, but with a rune for every half block, on the same grid as the rain.
+// The word as FIGlet would set it, but with a rune for every #, on the same grid as the rain. Kept small, so the rain has room.
 const WORD = `
-   ▄██████▄   ▄█       ▄██   ▄      ▄███████▄    ▄█    █▄
-  ███    ███ ███       ███   ██▄   ███    ███   ███    ███
-  ███    █▀  ███       ███▄▄▄███   ███    ███   ███    ███
- ▄███        ███       ▀▀▀▀▀▀███   ███    ███  ▄███▄▄▄▄███▄▄
-▀▀███ ████▄  ███       ▄██   ███ ▀█████████▀  ▀▀███▀▀▀▀███▀
-  ███    ███ ███       ███   ███   ███          ███    ███
-  ███    ███ ███▌    ▄ ███   ███   ███          ███    ███
-  ████████▀  █████▄▄██  ▀█████▀   ▄████▀        ███    █▀
-             ▀`.split('\n').slice(1);
-const WC = Math.max(...WORD.map((l) => l.length)), C0 = Math.round((COLS - WC) / 2), WX = C0 * P, WY = 2 * RH, WW = WC * P;
+.#####  ##....  ##..##  #####.  ##..##
+######  ##....  ##..##  ######  ##..##
+##....  ##....  ##..##  ##..##  ##..##
+##....  ##....  ######  ##..##  ######
+##.###  ##....  .#####  ######  ######
+##..##  ##....  ....##  #####.  ##..##
+######  ######  ######  ##....  ##..##
+.####.  ######  #####.  ##....  ##..##`.split('\n').slice(1);
+const WC = WORD[0].length, WX = Math.round((COLS - WC) / 2) * P, WY = Math.round((ROWS - WORD.length) / 2) * RH, WW = WC * P;
 // Most runes stand still. Some belong to a group that changes to another rune now and then.
 const FLICKER = 5, still = [], turning = Array.from({ length: FLICKER }, () => [[], []]);
 let tiles = '';
-WORD.forEach((l, row) => [...l].forEach((ch, col) => [0, 1].forEach((half) => {
-  if (ch === ' ' || (ch === '▀' && half) || (ch === '▄' && !half)) return;
-  const x = WX + col * P, y = WY + (row * 2 + half) * RH, draw = () => rune(pick(Object.keys(RUNES)), x + 1.8, y + 1, 0.52);
+WORD.forEach((l, row) => [...l].forEach((ch, col) => {
+  if (ch !== '#') return;
+  const x = WX + col * P, y = WY + row * RH, draw = () => rune(pick(Object.keys(RUNES)), x + 1.8, y + 1, 0.52);
   tiles += `M${x} ${y}h${P + 0.3}v${RH + 0.3}h-${P + 0.3}z`;
   if (rand() < 0.3) { const g = turning[Math.floor(rand() * FLICKER)]; g[0].push(draw()); g[1].push(draw()); } else still.push(draw());
-})));
+}));
 css.push('@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opacity:0}50%,100%{opacity:1}}');
 turning.forEach((_, i) => { const t = n(2.1 + i * 0.7); css.push(`.a${i}{animation:on ${t}s step-end infinite}.b${i}{opacity:0;animation:off ${t}s step-end infinite}`); });
 const defs = `<path id="s" d="${still.join('')}"/>${turning.map(([a, b], i) => `<path id="a${i}" d="${a.join('')}"/><path id="b${i}" d="${b.join('')}"/>`).join('')}`;
 const runes = `<use href="#s"/>${turning.map((_, i) => `<use href="#a${i}" class="a${i}"/><use href="#b${i}" class="b${i}"/>`).join('')}`;
 // While the board is being flashed the word is drained, and lights up again rune by rune together with the progress bar. Every row has
 // its own pace, and moves in steps of exactly one rune, so that no rune is ever half lit.
-const fills = Array.from({ length: WORD.length * 2 }, (_, row) => {
+const fills = Array.from({ length: WORD.length }, (_, row) => {
   const from = START + rand() * 0.45, to = END - rand() * 0.45, out = GO + rand() * 0.25;
   css.push(`@keyframes l${row}{0%,${pct(out)}{transform:none;animation-timing-function:step-end}${pct(out + 0.01)}{transform:scaleX(0);animation-timing-function:step-end}${pct(from)}{transform:scaleX(0);animation-timing-function:steps(${WC})}${pct(to)},100%{transform:none}}.l${row}{transform-origin:${WX}px 0;animation:l${row} ${T}s linear infinite}`);
   return `<rect class="l${row}" x="${WX}" y="${WY + row * RH}" width="${WW}" height="${RH}"/>`;
 }).join('');
 body.push(`<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.band}"/><stop offset="1" stop-color="${C.band}" stop-opacity="0"/></linearGradient>
-<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + 16 * RH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".45" stop-color="${C.accent}"/><stop offset="1" stop-color="#1fa653"/></linearGradient>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + WORD.length * RH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".45" stop-color="${C.accent}"/><stop offset="1" stop-color="#1fa653"/></linearGradient>
 <clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath><clipPath id="p">${fills}</clipPath>
 <g clip-path="url(#b)"><rect width="${W}" height="${BAND}" fill="${C.band}"/><g class="r">${rain.join('')}</g></g>
 <defs>${defs}</defs><path d="${tiles}" fill="${C.band}" stroke="${C.band}" stroke-width="8" stroke-linejoin="round"/>
