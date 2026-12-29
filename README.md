@@ -1,5 +1,7 @@
 # Glyph
 
+<p align="center"><img src="assets/glyph.svg" width="820" alt="An installer made with Glyph: a menu, two questions, and a board being flashed while the word GLYPH assembles from dots."></p>
+
 Glyph is an agent skill that makes a project installable by other people. It gives them a terminal menu that downloads prebuilt files from
 your private GitHub Releases, with a read-only GitHub token as the only login. They need Node, but not your source or your toolchain.
 
@@ -15,6 +17,7 @@ looks at the project and runs what is needed:
 | `plan-install` | how to divide the project, and what blocks it |
 | `setup` | a publish script using `gh`, and a release staged locally |
 | `create-tui` | the installer, in `./cli` |
+| `tui-design` | its layout, wording and colours, matched to your product |
 | `contribute` | offers to report a problem or a new use case here; nothing is posted without your approval |
 
 The actions are steps inside one skill, not separate commands.

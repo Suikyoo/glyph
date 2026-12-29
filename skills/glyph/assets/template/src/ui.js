@@ -8,12 +8,38 @@ import features from './features/index.js';
 import { loadConfig } from './config.js';
 import { loadCatalog, openRelease, latestStable } from './release.js';
 import { login, cliNotice, cliVersion } from './cli.js';
+import { C, G, BORDER, motion, signature } from './theme.js';
 
 const html = htm.bind(React.createElement);
-const ACCENT = 'cyan';
 export const BACK = Symbol('back');
 
-function Select({ options, initial = 0, onDone }) {
+// Redraws only while something moves; a still screen costs nothing.
+function useTicks(active, ms = 90) {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!active) return undefined;
+    const timer = setInterval(() => setN((x) => x + 1), ms);
+    return () => clearInterval(timer);
+  }, [active]);
+  return n;
+}
+
+const OPENING = 16;       // ticks
+function Signature({ columns, progress, still }) {
+  const [opening, setOpening] = useState(motion && !still);
+  const n = useTicks(opening);
+  useEffect(() => { if (n >= OPENING) setOpening(false); }, [n]);
+  const t = opening ? n / OPENING : 1;
+  return html`<${Box} flexDirection="column" paddingX=${1}>
+    ${signature({ columns, t, progress }).map((l, i) => html`<${Text} key=${i} color=${l.color} wrap="truncate-end">${l.text}<//>`)}
+  <//>`;
+}
+
+const groupsOf = (options) => new Set(options.map((o) => o.group)).size;
+// Lines left for choices: 12 go to the header, title, notices, arrows and key help; each extra group takes a heading and a gap.
+const roomFor = (options, rows, reserve) => (rows || 30) - 12 - reserve - (groupsOf(options) > 1 ? groupsOf(options) * 2 - 1 : 0);
+
+function Select({ options, initial = 0, reserve = 0, onDone }) {
   const [i, setI] = useState(initial);
   const { stdout } = useStdout();
   useInput((input, key) => {
@@ -23,15 +49,20 @@ function Select({ options, initial = 0, onDone }) {
     if (key.return) onDone(options[i].value);
     if (/^[1-9]$/.test(input) && options[input - 1]) onDone(options[input - 1].value);
   });
-  const rows = Math.max(4, (stdout.rows || 30) - 16);
+  const grouped = groupsOf(options) > 1;
+  const rows = Math.max(4, roomFor(options, stdout.rows, reserve));
   const from = Math.max(0, Math.min(i - Math.floor(rows / 2), options.length - rows));
   return html`<${Box} flexDirection="column">
-    ${from > 0 && html`<${Text} dimColor>  ↑ more<//>`}
+    ${from > 0 && html`<${Text} color=${C.muted}>  ↑ more<//>`}
     ${options.slice(from, from + rows).map((o, n) => {
       const at = from + n, on = at === i;
-      return html`<${Text} key=${at} wrap="truncate-end"><${Text} color=${on ? ACCENT : undefined} bold=${on}>${on ? '❯' : ' '} ${at < 9 ? `${at + 1}. ` : '   '}${o.label}<//>${o.hint ? html`<${Text} dimColor>  ${o.hint}<//>` : ''}<//>`;
+      const heading = grouped && (n === 0 || o.group !== options[at - 1].group) && o.group;
+      return html`<${Box} key=${at} flexDirection="column" marginTop=${heading && n ? 1 : 0}>
+        ${heading && html`<${Text} color=${C.muted}>${heading}<//>`}
+        <${Text} wrap="truncate-end"><${Text} color=${on ? C.accent : undefined} bold=${on}>${on ? G.pointer : ' '} ${at < 9 ? `${at + 1}. ` : '   '}${o.label}<//>${o.hint ? html`<${Text} color=${C.muted}>  ${o.hint}<//>` : ''}<//>
+      <//>`;
     })}
-    ${from + rows < options.length && html`<${Text} dimColor>  ↓ more<//>`}
+    ${from + rows < options.length && html`<${Text} color=${C.muted}>  ↓ more<//>`}
   <//>`;
 }
 
@@ -53,20 +84,23 @@ function Input({ initial = '', secret, check, onDone }) {
     redraw((n) => n + 1);
   });
   // A fixed-width mask: the length of a secret is not shown either.
-  const shown = secret ? (value.current ? '••••••••' : '') : value.current;
+  const shown = secret ? (value.current ? G.mask.repeat(8) : '') : value.current;
   return html`<${Box} flexDirection="column">
-    <${Text}>${shown}<${Text} color=${ACCENT}>▌<//><//>
-    ${error && html`<${Text} color="red">${error}<//>`}
+    <${Text}>${shown}<${Text} color=${C.accent}>${G.cursor}<//><//>
+    ${error && html`<${Text} color=${C.err}>${error}<//>`}
   <//>`;
 }
 
-function Task({ progress, lines }) {
+function Task({ progress, lines, reserve = 0 }) {
+  const n = useTicks(motion && progress == null);
   const { stdout } = useStdout();
-  const rows = Math.max(4, (stdout.rows || 30) - 14);
+  const rows = Math.max(4, (stdout.rows || 30) - 14 - reserve);
   const cells = 30, on = Math.round((progress ?? 0) * cells);
   return html`<${Box} flexDirection="column">
-    <${Text} color=${ACCENT}>${progress == null ? 'Working…' : `${'━'.repeat(on)}${'─'.repeat(cells - on)} ${Math.round(progress * 100)}%`}<//>
-    ${lines.slice(-rows).map((l, i) => html`<${Text} key=${i} dimColor wrap="truncate-end">${l}<//>`)}
+    ${progress == null
+      ? html`<${Text} color=${C.accent}>${motion ? G.spinner[n % G.spinner.length] : G.still} Working…<//>`
+      : html`<${Text}><${Text} color=${C.accent}>${G.fill.repeat(on)}<//><${Text} color=${C.line}>${G.rail.repeat(cells - on)}<//> ${Math.round(progress * 100)}%<//>`}
+    ${lines.slice(-rows).map((l, i) => html`<${Text} key=${i} color=${C.muted} wrap="truncate-end">${l}<//>`)}
   <//>`;
 }
 
@@ -90,7 +124,7 @@ function Console({ open, onDone }) {
   });
   return html`<${Box} flexDirection="column">
     ${text.split(/\r?\n/).slice(-Math.max(6, (stdout.rows || 30) - 14)).map((l, i) => html`<${Text} key=${i} wrap="truncate-end">${l || ' '}<//>`)}
-    <${Text} color=${ACCENT}>> ${input}▌<//>
+    <${Text} color=${C.accent}>${G.pointer} ${input}${G.cursor}<//>
   <//>`;
 }
 
@@ -98,6 +132,40 @@ const KEYS = {
   select: '↑↓ move · Enter choose · Esc back', input: 'Enter accept · Ctrl+U clear · Esc back',
   console: 'Enter send · Esc close', task: 'Please wait',
 };
+
+// Everything visible, from plain values: scripts/preview.mjs draws the same thing with sample data.
+export function Screen({ view, status = [], notice, message, armed, repo, still }) {
+  const { stdout } = useStdout();
+  const columns = stdout.columns || 80;
+  const { onDone, trail = [] } = view;
+  const busy = view.type === 'task';
+  // The first thing to go when space is short: the drawing is never needed to use the menu.
+  const width = Math.min(columns, 100) - 4;
+  const other = (trail.length ? 1 : 0) + (view.home ? status.length : 0) + Math.ceil((view.note?.length ?? 0) / (columns - 2));
+  const lines = signature ? signature({ columns: width, t: 1, progress: null }).length : 0;
+  const drawn = signature && columns >= 60 && (stdout.rows || 30) >= 24
+    && (view.type !== 'select' || view.options.length <= roomFor(view.options, stdout.rows, other + lines));
+  const reserve = other + (drawn ? lines : 0);
+  return html`<${Box} flexDirection="column">
+    <${Box} borderStyle=${BORDER} borderColor=${C.accent} paddingX=${1} justifyContent="space-between">
+      <${Text} bold color=${C.accent}>${product.title}<//><${Text} color=${C.muted} wrap="truncate-end">${columns >= 60 ? `${repo} · ` : ''}CLI ${cliVersion}<//>
+    <//>
+    ${drawn && html`<${Signature} columns=${width} progress=${busy ? view.progress : null} still=${still} />`}
+    <${Box} flexDirection="column" paddingX=${1}>
+      ${view.home && status.map((s) => html`<${Text} key=${s.label} wrap="truncate-end"><${Text} color=${s.on ? C.ok : C.muted}>${s.on ? G.on : G.off} <//>${s.label.padEnd(16)}${s.detail}<//>`)}
+      ${notice && html`<${Text} color=${C.warn}>${notice}<//>`}
+      ${message && html`<${Text} color=${message.ok ? C.ok : C.err}>${message.ok ? G.ok : G.err} ${message.text}<//>`}
+      ${trail.length > 0 && html`<${Text} color=${C.muted} wrap="truncate-start">${trail.join(` ${G.trail} `)}<//>`}
+      <${Box} marginTop=${1}><${Text} bold>${view.title}<//><//>
+      ${view.note && html`<${Text} color=${C.muted}>${view.note}<//>`}
+      ${view.type === 'select' && html`<${Select} key=${view.id} options=${view.options} initial=${view.initial} reserve=${reserve} onDone=${onDone} />`}
+      ${view.type === 'input' && html`<${Input} key=${view.id} initial=${view.initial} secret=${view.secret} check=${view.check} onDone=${onDone} />`}
+      ${view.type === 'console' && html`<${Console} key=${view.id} open=${view.open} onDone=${onDone} />`}
+      ${busy && html`<${Task} progress=${view.progress} lines=${view.lines} reserve=${reserve} />`}
+      <${Box} marginTop=${1}><${Text} color=${C.muted}>${armed && busy ? 'Stopping now can leave a half-finished result. Press Ctrl+C again to stop anyway.' : `${KEYS[view.type]} · Ctrl+C quit`}<//><//>
+    <//>
+  <//>`;
+}
 
 export function App({ loginOnly = false, folder }) {
   const { exit } = useApp();
@@ -118,11 +186,21 @@ export function App({ loginOnly = false, folder }) {
   const uiRef = useRef(null);
   uiRef.current ??= (() => {
     let id = 0, catalog;
-    const show = (v) => new Promise((resolve) => setView({ ...v, id: ++id, onDone: resolve }));
+    let trail = [], answer = '';       // what was chosen so far, and the words for the last choice
+    const show = (v) => new Promise((resolve) => setView({ ...v, trail, id: ++id, onDone: resolve }));
     const ui = {
       BACK,
-      select: (o) => show({ type: 'select', ...o }),
-      input: (o) => show({ type: 'input', ...o }),
+      async select(o) {
+        const v = await show({ type: 'select', ...o });
+        answer = o.options.find((x) => x.value === v)?.label ?? '';
+        return v;
+      },
+      async input(o) {
+        const v = await show({ type: 'input', ...o });
+        answer = o.secret ? G.mask.repeat(4) : v === BACK ? '' : v;
+        return v;
+      },
+      begin(label) { trail = label ? [label] : []; },
       async console(title, open) { const r = await show({ type: 'console', title, open }); if (r instanceof Error) throw r; },
       // Resolves to true, or BACK. A risky action lists Cancel first, so a stray Enter is harmless.
       async confirm(title, { risky = false, note = '' } = {}) {
@@ -132,16 +210,22 @@ export function App({ loginOnly = false, folder }) {
       // Asks steps in order; Esc returns to the previous question. `when(answers)` skips a step.
       // Returns the answers, or undefined when the user backs out of the first one.
       async wizard(steps) {
-        const answers = {}, asked = [];
+        const answers = {}, asked = [], trails = [], start = trail;
         for (let i = 0; i < steps.length;) {
           const step = steps[i];
           if (step.when && !step.when(answers)) { i++; continue; }
+          const before = trail;
           const v = await step.ask(answers);
-          if (v !== BACK) { answers[step.id] = v; asked.push(i++); continue; }
-          if (!asked.length) return undefined;
-          i = asked.pop();
+          if (v !== BACK) {
+            answers[step.id] = v; asked.push(i++); trails.push(before);
+            trail = v === true || v === false || !answer ? before : [...before, answer];
+            continue;
+          }
+          if (!asked.length) { trail = start; return undefined; }
+          i = asked.pop(); trail = trails.pop();
           for (const s of steps.slice(i)) delete answers[s.id];
         }
+        trail = start;       // a wizard inside another one leaves a single entry: its own answer
         return answers;
       },
       // Runs work with a progress bar and log. fn gets { onLine, onProgress(fraction or null) }.
@@ -164,6 +248,7 @@ export function App({ loginOnly = false, folder }) {
         const list = [...catalog.releases].sort((a, b) => (b === latest) - (a === latest));
         const tag = await ui.select({ title: 'Which release?', options: list.map((r) => ({ label: r.tag, value: r.tag, hint: r === latest ? 'latest' : r.prerelease ? 'pre-release' : '' })) });
         if (tag === BACK) return undefined;
+        trail = [...trail, tag];
         const release = await ui.task('Reading release', () => openRelease({ tag, catalog }), { guard: false });
         setNotice(cliNotice(release.manifest));
         return release;
@@ -188,12 +273,14 @@ export function App({ loginOnly = false, folder }) {
       if (!loadConfig().token && !folder) await ui.login();
       else if (!folder) loadCatalog().then((c) => setNotice(c.notice), () => {});     // the menu does not wait for it
       for (;;) {
+        ui.begin();
         const items = [...features.flatMap((f) => f.menu()),
-          { label: 'Change GitHub token', run: ui.login }, { label: 'Quit', run: null }];
-        const item = await ui.select({ title: 'What do you want to do?', home: true, options: items.map((m) => ({ label: m.label, hint: m.hint, value: m })) });
+          { group: 'Installer', label: 'Change GitHub token', run: ui.login }, { group: 'Installer', label: 'Quit', run: null }];
+        const item = await ui.select({ title: 'What do you want to do?', home: true, options: items.map((m) => ({ label: m.label, hint: m.hint, group: m.group, value: m })) });
         if (item === BACK) continue;
         if (!item.run) return exit();
         setMessage(null);
+        ui.begin(item.label);
         try {
           const text = await item.run(ui);
           if (typeof text === 'string') setMessage({ ok: true, text });
@@ -214,24 +301,7 @@ export function App({ loginOnly = false, folder }) {
     return () => { live = false; clearInterval(timer); };
   }, [view.id]);
 
-  const { onDone } = view;
-  return html`<${Box} flexDirection="column">
-    <${Box} borderStyle="round" borderColor=${ACCENT} paddingX=${1} justifyContent="space-between">
-      <${Text} bold color=${ACCENT}>${product.title}<//><${Text} dimColor>${folder ? 'local files' : loadConfig().repo} · CLI ${cliVersion}<//>
-    <//>
-    <${Box} flexDirection="column" paddingX=${1}>
-      ${view.home && status.map((s) => html`<${Text} key=${s.label}><${Text} color=${s.on ? 'green' : 'gray'}>${s.on ? '●' : '○'} <//>${s.label.padEnd(16)}${s.detail}<//>`)}
-      ${notice && html`<${Text} color="yellow">${notice}<//>`}
-      ${message && html`<${Text} color=${message.ok ? 'green' : 'red'}>${message.ok ? '✔' : '✖'} ${message.text}<//>`}
-      <${Box} marginTop=${1}><${Text} bold>${view.title}<//><//>
-      ${view.note && html`<${Text} dimColor>${view.note}<//>`}
-      ${view.type === 'select' && html`<${Select} key=${view.id} options=${view.options} initial=${view.initial} onDone=${onDone} />`}
-      ${view.type === 'input' && html`<${Input} key=${view.id} initial=${view.initial} secret=${view.secret} check=${view.check} onDone=${onDone} />`}
-      ${view.type === 'console' && html`<${Console} key=${view.id} open=${view.open} onDone=${onDone} />`}
-      ${busy && html`<${Task} progress=${view.progress} lines=${view.lines} />`}
-      <${Box} marginTop=${1}><${Text} dimColor>${armed && busy ? 'Stopping now can leave a half-finished result. Press Ctrl+C again to stop anyway.' : `${KEYS[view.type]} · Ctrl+C quit`}<//><//>
-    <//>
-  <//>`;
+  return html`<${Screen} view=${view} status=${status} notice=${notice} message=${message} armed=${armed} repo=${folder ? 'local files' : loadConfig().repo} />`;
 }
 
 export async function startTui(props) {

@@ -201,5 +201,5 @@ export default {
         if (port !== ui.BACK) await ui.console(`Serial console ${port}`, (h) => openSerial(port, h));
       },
     },
-  ],
+  ].map((m) => ({ group: 'Boards', ...m })),
 };

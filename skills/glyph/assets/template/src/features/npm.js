@@ -116,5 +116,5 @@ export default {
         return a && ui.task('Saving', async () => { await services.configure(a); return 'Saved.'; });
       },
     }] : []),
-  ],
+  ].map((m) => ({ group: 'Application', ...m })),
 };

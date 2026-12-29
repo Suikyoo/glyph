@@ -8,7 +8,7 @@ export default {
   help: [['backup --port P', 'save a copy of the board']],
   commands: { async backup({ args, values, open, log }) { … } },   // open() → the chosen release
   status: async () => [{ label, on, detail }],         // optional rows above the menu
-  menu: () => [{ label, hint, async run(ui) { … return 'Saved.'; } }],
+  menu: () => [{ group, label, hint, async run(ui) { … return 'Saved.'; } }],
 };
 ```
 
@@ -41,5 +41,5 @@ Older CLIs ignore kinds they do not know.
 
 ## Look
 
-Everything visual is in `src/ui.js`: `ACCENT`, the header, and the status rows. Use the product's own words and one accent colour.
-Keep state readable without colour (●/○, ✔/✖) and check it in an 80-column terminal.
+Colours, marks and movement are in `src/theme.js`; `src/ui.js` only uses them. A menu item can set `group`, a heading in the menu. See
+`tui-design.md`.

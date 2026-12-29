@@ -70,7 +70,9 @@ if (fw) test('flashing walks through the questions, Esc goes one back, and setti
   const ports = await s.see(/Which serial port\?/);
   assert.ok(ports.indexOf('COM7') < ports.indexOf('COM3'), 'likely board first');
   await s.press('1');
-  assert.match(await s.see(/Flash .* to COM7/), /1\. Go/);
+  const confirm = await s.see(/Flash .* to COM7/);
+  assert.match(confirm, /1\. Go/);
+  assert.match(confirm, /Flash a board › v1\.0\.0 › .*COM7/, 'earlier answers stay in view');
   await s.press('1');
   await s.see(/✔ Flashed/);
   const [f] = t.flashes();
