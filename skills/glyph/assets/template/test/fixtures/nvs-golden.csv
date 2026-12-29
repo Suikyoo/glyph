@@ -1,0 +1,6 @@
+key,type,encoding,value
+site-cfg,namespace,,
+ssid,data,string,ExampleWiFi
+password,data,string,example-password
+broker,data,string,a-broker-name-longer-than-32-bytes.example:1883
+flag,data,u8,1

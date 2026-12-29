@@ -1,0 +1,14 @@
+{
+  "name": "glyph",
+  "description": "Makes npm apps and ESP32 firmware installable through a terminal installer that pulls from private GitHub Releases.",
+  "owner": {
+    "name": "Suikyoo"
+  },
+  "plugins": [
+    {
+      "name": "glyph",
+      "source": "./",
+      "description": "Makes npm apps and ESP32 firmware installable through a terminal installer that pulls from private GitHub Releases."
+    }
+  ]
+}

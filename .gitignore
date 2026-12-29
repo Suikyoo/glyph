@@ -1,0 +1,4 @@
+node_modules/
+tui-release-installer-workspace/
+release-out/
+__pycache__/

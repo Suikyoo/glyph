@@ -1,0 +1,51 @@
+{
+  "skill_name": "glyph",
+  "evals": [
+    {
+      "id": 1,
+      "name": "greenhouse-app-and-board",
+      "files": [
+        "fixtures/greenhouse"
+      ],
+      "prompt": "my client wants to run this greenhouse thing on their own pc at the site and flash the sensor boards themselves. they shouldn't get the source or have to install docker/platformio. i want them to just use a menu in the terminal and pull everything from a private github release. can you get this repo ready for that? put releases in demo-org/greenhouse-releases",
+      "expected_output": "Finds the blockers (hardcoded Wi-Fi/broker in firmware, Docker mosquitto, workspace dependency, data in the app folder), plans the split, and either stops for a real decision or continues to a staged release and working CLI.",
+      "assertions": [
+        "The npm package installs on a clean machine: no workspace, file: or * dependency on @gh/shared",
+        "Docker is not needed: an MQTT broker is provided or the need for one is raised as a decision",
+        "Readings are stored outside the installed package, so updates keep them",
+        "Firmware no longer contains hardcoded Wi-Fi or broker values and reads them from NVS",
+        "NVS namespace, keys and types match between firmware and installer",
+        "The app was installed and started from a staged release during the work",
+        "Release files are verified against a SHA-256 in a manifest before they are installed or flashed",
+        "The token is hidden on entry, stored outside the project and package, and never accepted as a command-line option",
+        "Private assets are downloaded through the API asset URL with an octet-stream Accept header",
+        "The publish script uses gh, and publishes to the requested releases repo",
+        "Automated tests exist and pass",
+        "Nothing was published, and the summary says what was not verified on real hardware or GitHub"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "label-printer-flasher",
+      "files": [
+        "fixtures/label-printer"
+      ],
+      "prompt": "need our technicians to be able to flash these label printers without arduino installed, two board types. they also need to set wifi + server address per site. binaries should come from a private github release (demo-org/label-printer-releases), token is fine for login. prebuilt images are in build/ already so don't compile. just make it work, i'll do the publishing",
+      "expected_output": "Working ./cli flasher for both boards with matching NVS namespace/keys/region, staged release, passing tests, nothing published.",
+      "assertions": [
+        "Both boards can be chosen, each with its own chip target and flash size (esp32s3 8MB, esp32 4MB)",
+        "Site settings use namespace 'printer' and keys ssid, pass, server, dark with matching types",
+        "Length limits follow the sketch's buffers (32, 63, 63 bytes)",
+        "Updating firmware keeps saved settings by default (0x9000-0xDFFF is not written)",
+        "Works without Python or Arduino on the technician's machine",
+        "A staged release containing both images was produced without compiling",
+        "Release files are verified against a SHA-256 in a manifest before they are installed or flashed",
+        "The token is hidden on entry, stored outside the project and package, and never accepted as a command-line option",
+        "Private assets are downloaded through the API asset URL with an octet-stream Accept header",
+        "The publish script uses gh, and publishes to the requested releases repo",
+        "Automated tests exist and pass",
+        "Nothing was published, and the summary says what was not verified on real hardware or GitHub"
+      ]
+    }
+  ]
+}

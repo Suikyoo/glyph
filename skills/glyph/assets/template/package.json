@@ -1,0 +1,21 @@
+{
+  "name": "acme-cli",
+  "version": "0.1.0",
+  "description": "Installs and updates Acme from GitHub Releases",
+  "private": true,
+  "type": "module",
+  "bin": { "acme": "bin/cli.js" },
+  "files": ["bin", "src"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "release": "node scripts/release.mjs"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "htm": "^3.1.1",
+    "ink": "^6.8.0",
+    "react": "^19.3.1",
+    "serialport": "^13.0.0"
+  }
+}

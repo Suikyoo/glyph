@@ -1,0 +1,39 @@
+{
+  "name": "glyph",
+  "version": "0.1.0",
+  "description": "Makes npm apps and ESP32 firmware installable through a terminal installer that pulls from private GitHub Releases.",
+  "author": {
+    "name": "Suikyoo",
+    "url": "https://github.com/Suikyoo"
+  },
+  "homepage": "https://github.com/Suikyoo/glyph",
+  "repository": "https://github.com/Suikyoo/glyph",
+  "license": "MIT",
+  "keywords": [
+    "installer",
+    "tui",
+    "github-releases",
+    "npm",
+    "esp32",
+    "firmware",
+    "arduino"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Glyph",
+    "shortDescription": "Ship apps and firmware from private GitHub Releases",
+    "longDescription": "Makes npm apps and ESP32 firmware installable through a terminal installer that pulls from private GitHub Releases. Plans how to divide the project, sets up publishing with gh, and builds the installer.",
+    "developerName": "Suikyoo",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/Suikyoo/glyph",
+    "defaultPrompt": [
+      "Let my client install this app without the source code.",
+      "Make a flasher our technicians can use for this ESP32 firmware."
+    ]
+  }
+}

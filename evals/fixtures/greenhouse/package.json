@@ -1,0 +1,1 @@
+{"name":"greenhouse","private":true,"type":"module","workspaces":["server","web","shared"],"scripts":{"build":"npm run build --workspaces --if-present","start":"node server/src/main.js"}}

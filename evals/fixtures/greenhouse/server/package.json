@@ -1,0 +1,1 @@
+{"name":"@gh/server","version":"0.3.0","private":true,"type":"module","dependencies":{"@gh/shared":"*","mqtt":"^5.10.0"}}
