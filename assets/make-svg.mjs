@@ -27,7 +27,7 @@ const pointer = (y) => `<path d="M${X + 1} ${y - 10}l5 5.2l-5 5.2" fill="none" s
 
 // ---- the header: the word, with slow rain behind it ----
 const GO = 4.9, START = 5.3, END = 9.8;       // confirmed, progress starts, progress ends
-const BAND = 168;                              // height of the header
+const BAND = 231;                              // height of the header
 
 // Same picture on every run: a fixed sequence instead of Math.random.
 let seed = 11; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -41,29 +41,56 @@ const rune = (name, x, y, k) => RUNES[name].replace(/([MLVH])([\d.]+)(?: ([\d.]+
 
 // Rain as cmatrix draws it: the characters stand still and the light moves. Each column has a cover with a gap in it, stepping down one
 // row at a time; the gap fades out upwards and has a bright rune at its lower end.
-const P = 12, RH = 14, COLS = Math.ceil(W / P), ROWS = Math.ceil(BAND / RH);
-const rain = Array.from({ length: ROWS }, (_, y) => `<text x="0" y="${y * RH + 11}" textLength="${COLS * P}" fill="${C.rain}">${Array.from({ length: COLS }, () => pick('0123456789abcdefhkmnrstuvxzABCDEFGHJKLNPRSTUVXYZ+*=?!$%#:;/|{}[]')).join('')}</text>`);
-css.push('.r text{font-size:13px;font-weight:700}');
+const P = 9, RH = 11, COLS = Math.ceil(W / P), ROWS = Math.ceil(BAND / RH);
+const rain = Array.from({ length: ROWS }, (_, y) => `<text x="0" y="${y * RH + 9}" textLength="${COLS * P}" fill="${C.rain}">${Array.from({ length: COLS }, () => pick('0123456789abcdefhkmnrstuvxzABCDEFGHJKLNPRSTUVXYZ+*=?!$%#:;/|{}[]')).join('')}</text>`);
+css.push('.r text{font-size:10.5px;font-weight:700}');
 for (let x = 0; x < COLS; x++) {
-  const tail = 6 + Math.floor(rand() * 7), steps = ROWS + tail + 1 + Math.floor(rand() * 9), secs = steps * (0.2 + rand() * 0.22);
+  const tail = 8 + Math.floor(rand() * 9), steps = ROWS + tail + 1 + Math.floor(rand() * 9), secs = steps * (0.17 + rand() * 0.2);
   const cover = (steps + ROWS) * RH, left = x * P - 0.3, w = P + 0.6;
   // The transform outside the animation is what a still picture shows.
   css.push(`@keyframes c${x}{from{transform:none}to{transform:translateY(${steps * RH}px)}}.c${x}{transform:translateY(${Math.floor(rand() * steps) * RH}px);animation:c${x} ${n(secs)}s steps(${steps}) infinite -${n(rand() * secs)}s}`);
-  rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 3, -12.5, 0.6)}" fill="none" stroke="${C.head}" stroke-width="1.5"/></g>`);
+  rain.push(`<g class="c${x}"><path d="M${n(left)} ${-(tail + 1) * RH - cover}h${n(w)}v${cover + 0.5}h-${n(w)}zM${n(left)} 0h${n(w)}v${cover}h-${n(w)}z" fill="${C.band}"/><rect x="${n(left)}" y="${-(tail + 1) * RH}" width="${n(w)}" height="${tail * RH}" fill="url(#f)"/><path d="${rune(pick(Object.keys(RUNES)), x * P + 2, -10, 0.5)}" fill="none" stroke="${C.head}" stroke-width="1.3"/></g>`);
 }
 
-// The word: g l y p h in runes, four rows of rain tall, with the Latin letters underneath.
-const K = 3.3, GAP = 76, WY = 38, WW = 4 * GAP + 10 * K, WX = Math.round((W - WW) / 2);
-const shape = [...'GLYPH'].map((ch, i) => rune(ch, WX + i * GAP, WY, K)).join('');
-const latin = [...'glyph'].map((ch, i) => `<rect x="${n(WX + i * GAP + 5 * K - 14)}" y="${n(WY + 18 * K + 14)}" width="28" height="24" rx="8" fill="${C.band}"/><text x="${n(WX + i * GAP + 5 * K)}" y="${n(WY + 18 * K + 30)}" text-anchor="middle" fill="${C.accent}">${ch}</text>`).join('');
-// While the board is being flashed the word is drained, and fills up again together with the progress bar.
-css.push(`@keyframes fill{0%,${pct(GO)}{transform:none}${pct(GO + 0.25)},${pct(START)}{transform:scaleX(0)}${pct(END)},100%{transform:none}}.fill{transform-origin:${WX - 8}px 0;animation:fill ${T}s linear infinite}`);
+// The word in the FIGlet font Delta Corps Priest 1, but with a rune for every half block, on the same grid as the rain.
+const WORD = `
+   ▄██████▄   ▄█       ▄██   ▄      ▄███████▄    ▄█    █▄
+  ███    ███ ███       ███   ██▄   ███    ███   ███    ███
+  ███    █▀  ███       ███▄▄▄███   ███    ███   ███    ███
+ ▄███        ███       ▀▀▀▀▀▀███   ███    ███  ▄███▄▄▄▄███▄▄
+▀▀███ ████▄  ███       ▄██   ███ ▀█████████▀  ▀▀███▀▀▀▀███▀
+  ███    ███ ███       ███   ███   ███          ███    ███
+  ███    ███ ███▌    ▄ ███   ███   ███          ███    ███
+  ████████▀  █████▄▄██  ▀█████▀   ▄████▀        ███    █▀
+             ▀`.split('\n').slice(1);
+const WC = Math.max(...WORD.map((l) => l.length)), C0 = Math.round((COLS - WC) / 2), WX = C0 * P, WY = 2 * RH, WW = WC * P;
+// Most runes stand still. Some belong to a group that changes to another rune now and then.
+const FLICKER = 5, still = [], turning = Array.from({ length: FLICKER }, () => [[], []]);
+let tiles = '';
+WORD.forEach((l, row) => [...l].forEach((ch, col) => [0, 1].forEach((half) => {
+  if (ch === ' ' || (ch === '▀' && half) || (ch === '▄' && !half)) return;
+  const x = WX + col * P, y = WY + (row * 2 + half) * RH, draw = () => rune(pick(Object.keys(RUNES)), x + 1.8, y + 1, 0.52);
+  tiles += `M${x} ${y}h${P + 0.3}v${RH + 0.3}h-${P + 0.3}z`;
+  if (rand() < 0.3) { const g = turning[Math.floor(rand() * FLICKER)]; g[0].push(draw()); g[1].push(draw()); } else still.push(draw());
+})));
+css.push('@keyframes on{0%{opacity:1}50%,100%{opacity:0}}@keyframes off{0%{opacity:0}50%,100%{opacity:1}}');
+turning.forEach((_, i) => { const t = n(2.1 + i * 0.7); css.push(`.a${i}{animation:on ${t}s step-end infinite}.b${i}{opacity:0;animation:off ${t}s step-end infinite}`); });
+const defs = `<path id="s" d="${still.join('')}"/>${turning.map(([a, b], i) => `<path id="a${i}" d="${a.join('')}"/><path id="b${i}" d="${b.join('')}"/>`).join('')}`;
+const runes = `<use href="#s"/>${turning.map((_, i) => `<use href="#a${i}" class="a${i}"/><use href="#b${i}" class="b${i}"/>`).join('')}`;
+// While the board is being flashed the word is drained, and lights up again rune by rune together with the progress bar. Every row has
+// its own pace, and moves in steps of exactly one rune, so that no rune is ever half lit.
+const fills = Array.from({ length: WORD.length * 2 }, (_, row) => {
+  const from = START + rand() * 0.45, to = END - rand() * 0.45, out = GO + rand() * 0.25;
+  css.push(`@keyframes l${row}{0%,${pct(out)}{transform:none;animation-timing-function:step-end}${pct(out + 0.01)}{transform:scaleX(0);animation-timing-function:step-end}${pct(from)}{transform:scaleX(0);animation-timing-function:steps(${WC})}${pct(to)},100%{transform:none}}.l${row}{transform-origin:${WX}px 0;animation:l${row} ${T}s linear infinite}`);
+  return `<rect class="l${row}" x="${WX}" y="${WY + row * RH}" width="${WW}" height="${RH}"/>`;
+}).join('');
 body.push(`<linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.band}"/><stop offset="1" stop-color="${C.band}" stop-opacity="0"/></linearGradient>
-<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${n(WY + 18 * K)}"><stop offset="0" stop-color="${C.head}"/><stop offset=".45" stop-color="${C.accent}"/><stop offset="1" stop-color="#1fa653"/></linearGradient>
-<clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath><clipPath id="p"><rect class="fill" x="${WX - 8}" width="${n(WW + 16)}" height="${BAND}"/></clipPath>
+<linearGradient id="m" gradientUnits="userSpaceOnUse" x1="0" y1="${WY}" x2="0" y2="${WY + 16 * RH}"><stop offset="0" stop-color="${C.head}"/><stop offset=".45" stop-color="${C.accent}"/><stop offset="1" stop-color="#1fa653"/></linearGradient>
+<clipPath id="b"><rect width="${W}" height="${BAND}"/></clipPath><clipPath id="p">${fills}</clipPath>
 <g clip-path="url(#b)"><rect width="${W}" height="${BAND}" fill="${C.band}"/><g class="r">${rain.join('')}</g></g>
-<g fill="none" stroke-miterlimit="6"><path d="${shape}" stroke="${C.band}" stroke-width="24" stroke-linejoin="round" stroke-linecap="round"/><path d="${shape}" stroke="#175a34" stroke-width="6.5"/>
-<g clip-path="url(#p)"><path d="${shape}" stroke="url(#m)" stroke-width="6.5"/></g></g>${latin}
+<defs>${defs}</defs><path d="${tiles}" fill="${C.band}" stroke="${C.band}" stroke-width="8" stroke-linejoin="round"/>
+<g fill="none" stroke="#1d6b3f" stroke-width="1.5"><path d="${tiles}" fill="#0a1d11" stroke="none"/>${runes}</g>
+<g clip-path="url(#p)" fill="none" stroke="url(#m)" stroke-width="1.7"><path d="${tiles}" fill="#0f3a20" stroke="none"/>${runes}</g>
 <path d="M0 ${BAND}H${W}" stroke="${C.line}"/>`);
 
 // ---- the installer ----
@@ -117,7 +144,7 @@ work.push(keys('Please wait · Ctrl+C quit'));
 scene([[GO, DONE]], false, work);
 
 const H = Math.round(FOOT + 26);
-fs.writeFileSync(new URL('./glyph.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="An installer made with Glyph flashes a board under the word glyph in runes, with characters raining slowly behind it">
+fs.writeFileSync(new URL('./glyph.svg', import.meta.url), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="An installer made with Glyph flashes a board under the word glyph built from small runes, with characters raining slowly behind it">
 <style>text{font:14.4px ui-monospace,SFMono-Regular,Menlo,Consolas,"DejaVu Sans Mono",monospace;white-space:pre}
 ${css.join('\n')}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
